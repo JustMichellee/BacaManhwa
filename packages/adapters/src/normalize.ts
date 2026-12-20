@@ -1,0 +1,80 @@
+/**
+ * Normalizes a manhwa title for canonical deduplication across ID and EN sources.
+ * Strips bracketed tags like [Official], (Manhwa), punctuation, and extra whitespace.
+ */
+export function normalizeTitle(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/\[[^\]]*\]|\([^)]*\)/g, " ")
+    .replace(/['’`]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Generates a URL-safe canonical slug from a title.
+ */
+export function slugifyTitle(raw: string): string {
+  return normalizeTitle(raw).replace(/\s+/g, "-");
+}
+
+/**
+ * Parses chapter labels like "Chapter 42.5", "Ch. 09", "Episode 120 - Finale"
+ * into a canonical numeric chapter number.
+ */
+export function parseChapterNumber(raw: string): number {
+  const cleaned = raw.replace(/,/g, ".");
+  const match = cleaned.match(/(?:ch(?:apter)?|ep(?:isode)?|bab)?\s*#?\s*(\d+(?:\.\d+)?)/i);
+  if (!match?.[1]) {
+    return 0;
+  }
+  const parsed = Number.parseFloat(match[1]);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+const ADULT_GENRE_TOKENS = new Set([
+  "adult",
+  "mature",
+  "smut",
+  "erotica",
+  "hentai",
+  "ecchi",
+  "nsfw",
+  "18+",
+  "r18",
+  "r-18",
+  "pornhwa",
+  "doujinshi",
+  "borderline h",
+  "sexual content",
+  "dewasa",
+]);
+
+const ADULT_TITLE_PATTERN = /\b(18\+|r-?18|nsfw|uncensored|hentai|smut|pornhwa|erotica|adult)\b/i;
+
+/**
+ * Determines whether a series should be classified as adult/mature content
+ * based on explicit source flags, genre/tag lists, or title markers.
+ */
+export function isAdultContent(input: {
+  title?: string;
+  genres?: string[];
+  explicitFlag?: boolean;
+}): boolean {
+  if (input.explicitFlag) return true;
+  if (input.genres) {
+    for (const raw of input.genres) {
+      const norm = raw.trim().toLowerCase();
+      if (ADULT_GENRE_TOKENS.has(norm)) return true;
+      if (/\b(adult|mature|smut|erotica|hentai|ecchi|18\+|nsfw|dewasa)\b/i.test(norm)) {
+        return true;
+      }
+    }
+  }
+  if (input.title && ADULT_TITLE_PATTERN.test(input.title)) {
+    return true;
+  }
+  return false;
+}
+

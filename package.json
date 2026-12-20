@@ -1,0 +1,18 @@
+{
+  "name": "bacamanhwa",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter @bacamanhwa/web dev",
+    "build": "pnpm --filter @bacamanhwa/web build",
+    "typecheck": "pnpm -r typecheck",
+    "worker:dev": "pnpm --filter @bacamanhwa/worker dev",
+    "proxy:dev": "pnpm --filter @bacamanhwa/image-proxy dev",
+    "db:generate": "pnpm --filter @bacamanhwa/db db:generate",
+    "db:push": "pnpm --filter @bacamanhwa/db db:push"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}
+

@@ -1,0 +1,8 @@
+name = "bacamanhwa-image-proxy"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[vars]
+# Comma-separated allowlist of upstream image hostnames for registered adapters
+ALLOWED_IMAGE_HOSTS = "cdn.example-id.com,img.example-en.com,uploads.mangadex.org"
+
