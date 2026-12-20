@@ -188,12 +188,14 @@ export const flamecomicsAdapter: SourceAdapter = {
       await resp.text(),
     );
     const raw = nd?.props?.pageProps?.chapters ?? [];
-    return raw.map((ch) => ({
-      externalId: `${externalId}~${ch.token}`,
-      chapterNumber: Number.parseFloat(ch.chapter) || 0,
-      title: ch.title || `Chapter ${Number.parseFloat(ch.chapter) || ch.chapter}`,
-      publishedAt: ch.release_date ? new Date(ch.release_date * 1000) : undefined,
-    }));
+    return raw
+      .map((ch) => ({
+        externalId: `${externalId}~${ch.token}`,
+        chapterNumber: Number.parseFloat(ch.chapter) || 0,
+        title: ch.title || `Chapter ${Number.parseFloat(ch.chapter) || ch.chapter}`,
+        publishedAt: ch.release_date ? new Date(ch.release_date * 1000) : undefined,
+      }))
+      .sort((a, b) => b.chapterNumber - a.chapterNumber);
   },
 
   async getChapterPages(chapterExternalId: string): Promise<ScrapedPage[]> {

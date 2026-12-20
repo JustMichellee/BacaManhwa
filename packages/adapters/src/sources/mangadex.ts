@@ -207,42 +207,62 @@ export const mangadexIdAdapter: SourceAdapter = {
 
   async getChapterList(externalId: string): Promise<ScrapedChapter[]> {
     const id = externalId.trim();
-    const params = new URLSearchParams({
-      limit: "200",
-      "order[chapter]": "desc",
-    });
-    params.append("translatedLanguage[]", "id");
-    params.append("contentRating[]", "safe");
-    params.append("contentRating[]", "suggestive");
-    params.append("contentRating[]", "erotica");
+    const byNumber = new Map<number, { chapter: ScrapedChapter; pages: number }>();
+    const pageLimit = 500;
+    let offset = 0;
+    let total = pageLimit;
 
-    const resp = await fetch(
-      `${API_BASE}/manga/${encodeURIComponent(id)}/feed?${params.toString()}`,
-      {
-        headers: { "User-Agent": UA },
-        signal: AbortSignal.timeout(10000),
-      },
-    );
-    if (!resp.ok) throw new Error(`MangaDex chapters failed: HTTP ${resp.status}`);
+    // Paginate MangaDex feed up to 1500 chapters so long series are never truncated
+    while (offset < total && offset < 1500) {
+      const params = new URLSearchParams({
+        limit: String(pageLimit),
+        offset: String(offset),
+        "order[chapter]": "desc",
+      });
+      params.append("translatedLanguage[]", "id");
+      params.append("contentRating[]", "safe");
+      params.append("contentRating[]", "suggestive");
+      params.append("contentRating[]", "erotica");
 
-    const json = (await resp.json()) as { data?: MdChapter[] };
-    const byNumber = new Map<number, ScrapedChapter>();
+      const resp = await fetch(
+        `${API_BASE}/manga/${encodeURIComponent(id)}/feed?${params.toString()}`,
+        {
+          headers: { "User-Agent": UA },
+          signal: AbortSignal.timeout(10000),
+        },
+      );
+      if (!resp.ok) throw new Error(`MangaDex chapters failed: HTTP ${resp.status}`);
 
-    for (const ch of json.data ?? []) {
-      if ((ch.attributes.pages ?? 0) === 0) continue;
-      const num = ch.attributes.chapter ? Number.parseFloat(ch.attributes.chapter) : 0;
-      if (!Number.isFinite(num)) continue;
-      if (!byNumber.has(num)) {
-        byNumber.set(num, {
-          externalId: ch.id,
-          chapterNumber: num,
-          title: ch.attributes.title || `Chapter ${num}`,
-          publishedAt: ch.attributes.publishAt ? new Date(ch.attributes.publishAt) : undefined,
-        });
+      const json = (await resp.json()) as { data?: MdChapter[]; total?: number };
+      const batch = json.data ?? [];
+      total = typeof json.total === "number" ? json.total : batch.length;
+
+      for (const ch of batch) {
+        const pageCount = ch.attributes.pages ?? 0;
+        if (pageCount === 0) continue;
+        const num = ch.attributes.chapter ? Number.parseFloat(ch.attributes.chapter) : 0;
+        if (!Number.isFinite(num)) continue;
+        const existing = byNumber.get(num);
+        if (!existing || pageCount > existing.pages) {
+          byNumber.set(num, {
+            pages: pageCount,
+            chapter: {
+              externalId: ch.id,
+              chapterNumber: num,
+              title: ch.attributes.title || `Chapter ${num}`,
+              publishedAt: ch.attributes.publishAt ? new Date(ch.attributes.publishAt) : undefined,
+            },
+          });
+        }
       }
+
+      if (batch.length < pageLimit) break;
+      offset += pageLimit;
     }
 
-    return Array.from(byNumber.values()).sort((a, b) => b.chapterNumber - a.chapterNumber);
+    return Array.from(byNumber.values())
+      .map((entry) => entry.chapter)
+      .sort((a, b) => b.chapterNumber - a.chapterNumber);
   },
 
   async getChapterPages(chapterExternalId: string): Promise<ScrapedPage[]> {
@@ -297,3 +317,4 @@ export const mangadexIdAdapter: SourceAdapter = {
     }
   },
 };
+

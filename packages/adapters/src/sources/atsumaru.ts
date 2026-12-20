@@ -184,23 +184,27 @@ export const atsumaruAdapter: SourceAdapter = {
     if (!resp.ok) throw new Error(`Atsumaru chapters failed: HTTP ${resp.status}`);
 
     const json = (await resp.json()) as AtsuChaptersResponse;
-    const seenNumber = new Map<number, ScrapedChapter>();
+    const bestByNumber = new Map<number, { chapter: ScrapedChapter; pageCount: number }>();
 
     // Atsumaru can return multiple scanlator releases per chapter number; keep the one with the most pages
     for (const ch of json.chapters ?? []) {
       const num = typeof ch.number === "number" ? ch.number : 0;
+      const pageCount = typeof ch.pageCount === "number" ? ch.pageCount : 0;
       const candidate: ScrapedChapter = {
         externalId: `${id}~${ch.id}`,
         chapterNumber: num,
         title: ch.title || `Chapter ${num}`,
         publishedAt: ch.createdAt ? new Date(ch.createdAt) : undefined,
       };
-      if (!seenNumber.has(num)) {
-        seenNumber.set(num, candidate);
+      const existing = bestByNumber.get(num);
+      if (!existing || pageCount > existing.pageCount) {
+        bestByNumber.set(num, { chapter: candidate, pageCount });
       }
     }
 
-    return Array.from(seenNumber.values()).sort((a, b) => b.chapterNumber - a.chapterNumber);
+    return Array.from(bestByNumber.values())
+      .map((entry) => entry.chapter)
+      .sort((a, b) => b.chapterNumber - a.chapterNumber);
   },
 
   async getChapterPages(chapterExternalId: string): Promise<ScrapedPage[]> {

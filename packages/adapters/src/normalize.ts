@@ -20,16 +20,24 @@ export function slugifyTitle(raw: string): string {
 }
 
 /**
- * Parses chapter labels like "Chapter 42.5", "Ch. 09", "Episode 120 - Finale"
- * into a canonical numeric chapter number.
+ * Parses chapter labels like "Season 2 - Chapter 42.5", "Ch. 09", "Episode 120 - Finale"
+ * into a canonical numeric chapter number. Prefers numbers explicitly preceded by
+ * Chapter / Ch / Episode / Ep / Bab so "Season 2" or "Vol. 1" are never misread.
  */
 export function parseChapterNumber(raw: string): number {
   const cleaned = raw.replace(/,/g, ".");
-  const match = cleaned.match(/(?:ch(?:apter)?|ep(?:isode)?|bab)?\s*#?\s*(\d+(?:\.\d+)?)/i);
-  if (!match?.[1]) {
+  const explicitMatch = cleaned.match(
+    /(?:ch(?:apter)?|ep(?:isode)?|bab)\.?\s*#?\s*(\d+(?:\.\d+)?)/i,
+  );
+  if (explicitMatch?.[1]) {
+    const parsed = Number.parseFloat(explicitMatch[1]);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  const fallbackMatch = cleaned.match(/(\d+(?:\.\d+)?)/);
+  if (!fallbackMatch?.[1]) {
     return 0;
   }
-  const parsed = Number.parseFloat(match[1]);
+  const parsed = Number.parseFloat(fallbackMatch[1]);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
