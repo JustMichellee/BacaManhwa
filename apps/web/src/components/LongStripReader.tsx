@@ -590,11 +590,11 @@ export function LongStripReader({
                 className="inline-flex h-10 items-center gap-1 rounded-[8px] px-3 text-[13px] font-medium text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-                <span>Prev</span>
+                <span>Prev ch</span>
               </Link>
             ) : (
               <span className="inline-flex h-10 items-center px-3 text-[13px] text-[var(--text-muted)] opacity-50">
-                Prev
+                Prev ch
               </span>
             )}
 
@@ -608,7 +608,7 @@ export function LongStripReader({
                 href={chapterHref(nextChapter.externalId)}
                 className="inline-flex h-10 items-center gap-1 rounded-[8px] px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)]"
               >
-                <span>Next</span>
+                <span>Next ch</span>
                 <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
             ) : (
@@ -618,30 +618,58 @@ export function LongStripReader({
             )}
           </div>
         ) : (
-          <div className="mx-auto flex h-14 max-w-[780px] items-center justify-between px-3 sm:px-5">
-            <button
-              type="button"
-              disabled={isFirstPage && !prevChapter}
-              onClick={() => goToPage(activeIndex - 1)}
-              className="inline-flex h-10 items-center gap-1 rounded-[8px] px-3 text-[13px] font-medium text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-              <span>{isFirstPage && prevChapter ? "Prev ch" : "Prev page"}</span>
-            </button>
+          <div className="mx-auto flex h-14 max-w-[780px] items-center justify-between gap-2 px-3 sm:px-5">
+            {prevChapter ? (
+              <Link
+                href={chapterHref(prevChapter.externalId)}
+                className="inline-flex h-10 items-center gap-1 rounded-[8px] px-2.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+                <span>Prev ch</span>
+              </Link>
+            ) : (
+              <span className="inline-flex h-10 items-center px-2.5 text-[13px] text-[var(--text-muted)] opacity-50">
+                Prev ch
+              </span>
+            )}
 
-            <span className="font-mono text-[12px] text-[var(--text-secondary)] tabular-nums">
-              Page {Math.min(activeIndex + 1, Math.max(pages.length, 1))} / {pages.length}
-            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Previous page"
+                disabled={isFirstPage}
+                onClick={() => goToPage(activeIndex - 1)}
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] disabled:opacity-35"
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+              <span className="min-w-[68px] text-center font-mono text-[12px] text-[var(--text-secondary)] tabular-nums">
+                {Math.min(activeIndex + 1, Math.max(pages.length, 1))} / {pages.length}
+              </span>
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={isLastPage}
+                onClick={() => goToPage(activeIndex + 1)}
+                className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] disabled:opacity-35"
+              >
+                <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+            </div>
 
-            <button
-              type="button"
-              disabled={isLastPage && !nextChapter}
-              onClick={() => goToPage(activeIndex + 1)}
-              className="inline-flex h-10 items-center gap-1 rounded-[8px] px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)] disabled:opacity-40"
-            >
-              <span>{isLastPage && nextChapter ? "Next ch" : "Next page"}</span>
-              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-            </button>
+            {nextChapter ? (
+              <Link
+                href={chapterHref(nextChapter.externalId)}
+                className="inline-flex h-10 items-center gap-1 rounded-[8px] px-2.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 ease-craft hover:bg-[var(--bg-raised)]"
+              >
+                <span>Next ch</span>
+                <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+              </Link>
+            ) : (
+              <span className="inline-flex h-10 items-center px-2.5 text-[13px] text-[var(--text-muted)] opacity-50">
+                Latest
+              </span>
+            )}
           </div>
         )}
       </footer>
