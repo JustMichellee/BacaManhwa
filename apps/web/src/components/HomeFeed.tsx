@@ -135,9 +135,9 @@ export function HomeFeed({ initialItems, initialErrors }: HomeFeedProps) {
           </div>
         </div>
 
-        {initialErrors.length > 0 && (
+        {filteredItems.length === 0 && initialErrors.length > 0 && (
           <div className="rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 text-[13px] text-[var(--text-secondary)]">
-            Some upstream sources did not respond: {initialErrors.join(" · ")}
+            Upstream sources are temporarily unreachable. Try again in a moment.
           </div>
         )}
 

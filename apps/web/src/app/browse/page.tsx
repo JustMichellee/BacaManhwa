@@ -89,7 +89,7 @@ export default function BrowsePage() {
           >
             {(
               [
-                { value: "all", label: "All (4 sources)" },
+                { value: "all", label: "All" },
                 { value: "id", label: "ID" },
                 { value: "en", label: "EN" },
               ] as const
@@ -134,9 +134,9 @@ export default function BrowsePage() {
         </div>
       </div>
 
-      {errors.length > 0 && (
+      {!loading && visibleItems.length === 0 && errors.length > 0 && (
         <div className="rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 text-[13px] text-[var(--text-secondary)]">
-          {errors.join(" · ")}
+          Upstream sources are temporarily unreachable. Try again in a moment.
         </div>
       )}
 

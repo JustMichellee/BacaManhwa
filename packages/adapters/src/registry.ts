@@ -1,4 +1,5 @@
 import type { SourceAdapter, SourceLanguage } from "./types";
+import { mangadexIdAdapter } from "./sources/mangadex";
 import { komikuAdapter } from "./sources/komiku";
 import { atsumaruAdapter } from "./sources/atsumaru";
 import { weebcentralAdapter } from "./sources/weebcentral";
@@ -32,6 +33,7 @@ export class AdapterRegistry {
 }
 
 export const defaultRegistry = new AdapterRegistry();
+defaultRegistry.register(mangadexIdAdapter);
 defaultRegistry.register(komikuAdapter);
 defaultRegistry.register(atsumaruAdapter);
 defaultRegistry.register(weebcentralAdapter);
