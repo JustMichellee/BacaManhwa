@@ -119,6 +119,7 @@ function ReaderPanel({
   return (
     <div
       ref={containerRef}
+      data-panel-index={page.index}
       className="relative w-full select-none bg-[var(--bg-reader)]"
       style={{
         minHeight: status === "loaded" ? undefined : "min(70vh, 640px)",
@@ -185,15 +186,29 @@ export function LongStripReader({
   pages,
 }: LongStripReaderProps) {
   const router = useRouter();
-  const { recordReadingProgress, theme, toggleTheme, readingMode, setReadingMode } =
-    useGuestStore();
+  const {
+    recordReadingProgress,
+    chapterProgress,
+    hydrated,
+    theme,
+    toggleTheme,
+    readingMode,
+    setReadingMode,
+  } = useGuestStore();
 
   const [chromeVisible, setChromeVisible] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [scrollPercent, setScrollPercent] = useState(0);
+  const [restored, setRestored] = useState(false);
   const lastScrollYRef = useRef(0);
+  const activeIndexRef = useRef(0);
+  const scrollPercentRef = useRef(0);
+
+  activeIndexRef.current = activeIndex;
+  scrollPercentRef.current = scrollPercent;
 
   const seriesKey = `${adapterId}::${seriesExternalId}`;
+  const chapterProgressKey = `${adapterId}::${chapter.externalId}`;
   const seriesHref = `/series/${encodeURIComponent(adapterId)}/${encodeURIComponent(seriesExternalId)}`;
   const chapterHref = useCallback(
     (chExtId: string) =>
@@ -210,7 +225,7 @@ export function LongStripReader({
       : undefined;
 
   const saveProgress = useCallback(
-    (pct: number) => {
+    (pct: number, pageIdx: number) => {
       recordReadingProgress({
         key: seriesKey,
         adapterId,
@@ -223,6 +238,7 @@ export function LongStripReader({
         chapterNumber: chapter.chapterNumber,
         chapterTitle: chapter.title ?? `Chapter ${chapter.chapterNumber}`,
         scrollPercent: pct,
+        pageIndex: pageIdx,
       });
     },
     [
@@ -239,6 +255,45 @@ export function LongStripReader({
       sourceName,
     ],
   );
+
+  // Restore last opened page for this chapter once local storage is hydrated
+  useEffect(() => {
+    if (!hydrated || restored) return;
+    const savedPage = chapterProgress[chapterProgressKey];
+    if (typeof savedPage === "number" && savedPage > 0 && pages.length > 0) {
+      const clampedPage = Math.min(savedPage, pages.length - 1);
+      setActiveIndex(clampedPage);
+      activeIndexRef.current = clampedPage;
+      const pct = Math.round(((clampedPage + 1) / pages.length) * 100);
+      setScrollPercent(pct);
+      scrollPercentRef.current = pct;
+
+      if (readingMode === "scroll") {
+        window.requestAnimationFrame(() => {
+          const target = document.querySelector(`[data-panel-index="${clampedPage}"]`);
+          if (target instanceof HTMLElement) {
+            target.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "start" });
+          }
+        });
+      }
+    }
+    setRestored(true);
+  }, [chapterProgress, chapterProgressKey, hydrated, pages.length, readingMode, restored]);
+
+  // Flush exact page progress if user closes or switches away from the tab
+  useEffect(() => {
+    if (!restored) return;
+    const flush = () => saveProgress(scrollPercentRef.current, activeIndexRef.current);
+    const onVisChange = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisChange);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisChange);
+    };
+  }, [restored, saveProgress]);
 
   const handlePanelVisible = useCallback((idx: number) => {
     setActiveIndex(idx);
@@ -263,7 +318,7 @@ export function LongStripReader({
 
   // Scroll-mode progress tracking & chrome auto-hide
   useEffect(() => {
-    if (readingMode !== "scroll") return;
+    if (!restored || readingMode !== "scroll") return;
     let saveTimer: number | null = null;
 
     const onScroll = () => {
@@ -279,24 +334,24 @@ export function LongStripReader({
       lastScrollYRef.current = scrollTop;
 
       if (saveTimer) window.clearTimeout(saveTimer);
-      saveTimer = window.setTimeout(() => saveProgress(clamped), 450);
+      saveTimer = window.setTimeout(() => saveProgress(clamped, activeIndexRef.current), 400);
     };
 
-    saveProgress(0);
+    saveProgress(scrollPercentRef.current, activeIndexRef.current);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
       if (saveTimer) window.clearTimeout(saveTimer);
     };
-  }, [readingMode, saveProgress]);
+  }, [readingMode, restored, saveProgress]);
 
   // Page-mode progress tracking, background preloading (next 3 pages), and keyboard navigation
   useEffect(() => {
-    if (readingMode !== "page" || pages.length === 0) return;
+    if (!restored || readingMode !== "page" || pages.length === 0) return;
 
     const pct = Math.round(((activeIndex + 1) / pages.length) * 100);
     setScrollPercent(pct);
-    saveProgress(pct);
+    saveProgress(pct, activeIndex);
 
     // Preload next 3 pages silently for instant page turns
     for (let offset = 1; offset <= 3; offset += 1) {
@@ -306,7 +361,7 @@ export function LongStripReader({
         img.src = upcoming.imageUrl;
       }
     }
-  }, [activeIndex, pages, readingMode, saveProgress]);
+  }, [activeIndex, pages, readingMode, restored, saveProgress]);
 
   useEffect(() => {
     if (readingMode !== "page") return;

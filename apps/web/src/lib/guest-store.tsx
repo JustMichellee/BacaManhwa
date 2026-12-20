@@ -27,6 +27,7 @@ export interface ReadingHistoryRecord extends SeriesSnapshot {
   chapterNumber: number;
   chapterTitle: string;
   scrollPercent: number;
+  pageIndex?: number;
   updatedAt: number;
 }
 
@@ -43,6 +44,7 @@ interface GuestState {
   bookmarks: Record<string, BookmarkRecord>;
   history: Record<string, ReadingHistoryRecord>;
   readChapters: Record<string, boolean>;
+  chapterProgress: Record<string, number>;
   account: SyncAccount | null;
 }
 
@@ -55,6 +57,7 @@ const DEFAULT_STATE: GuestState = {
   bookmarks: {},
   history: {},
   readChapters: {},
+  chapterProgress: {},
   account: null,
 };
 
@@ -102,6 +105,7 @@ export function GuestStoreProvider({ children }: { children: React.ReactNode }) 
           bookmarks: parsed.bookmarks ?? {},
           history: parsed.history ?? {},
           readChapters: parsed.readChapters ?? {},
+          chapterProgress: parsed.chapterProgress ?? {},
           account: parsed.account ?? null,
         });
       }
@@ -187,18 +191,24 @@ export function GuestStoreProvider({ children }: { children: React.ReactNode }) 
   const recordReadingProgress = useCallback(
     (entry: Omit<ReadingHistoryRecord, "updatedAt">) => {
       const readKey = `${entry.adapterId}::${entry.chapterId}`;
+      const pageIdx = typeof entry.pageIndex === "number" ? Math.max(0, entry.pageIndex) : 0;
       setState((prev) => ({
         ...prev,
         history: {
           ...prev.history,
           [entry.key]: {
             ...entry,
+            pageIndex: pageIdx,
             updatedAt: Date.now(),
           },
         },
         readChapters: {
           ...prev.readChapters,
           [readKey]: true,
+        },
+        chapterProgress: {
+          ...prev.chapterProgress,
+          [readKey]: pageIdx,
         },
       }));
     },
