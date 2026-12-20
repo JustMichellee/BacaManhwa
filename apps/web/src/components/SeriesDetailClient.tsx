@@ -3,10 +3,16 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, BookmarkCheck, ArrowUpDown, ExternalLink } from "lucide-react";
-import type { LiveSeriesDetailResponse } from "@/lib/live-sources";
+import type { LiveSeriesCard, LiveSeriesDetailResponse } from "@/lib/live-sources";
 import { useGuestStore } from "@/lib/guest-store";
 
-export function SeriesDetailClient({ data }: { data: LiveSeriesDetailResponse }) {
+export function SeriesDetailClient({
+  data,
+  relatedSources = [],
+}: {
+  data: LiveSeriesDetailResponse;
+  relatedSources?: LiveSeriesCard[];
+}) {
   const { bookmarks, history, readChapters, hideAdult, toggleBookmark } = useGuestStore();
   const [sortDesc, setSortDesc] = useState(true);
   const [bypassGate, setBypassGate] = useState(false);
@@ -201,6 +207,24 @@ export function SeriesDetailClient({ data }: { data: LiveSeriesDetailResponse })
             <span>{sortDesc ? "Newest first" : "Oldest first"}</span>
           </button>
         </div>
+
+        {relatedSources.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-[13px] text-[var(--text-secondary)]">
+            <span>Missing chapters on {sourceName}? Switch source:</span>
+            {relatedSources.map((alt) => (
+              <Link
+                key={alt.key}
+                href={`/series/${encodeURIComponent(alt.adapterId)}/${encodeURIComponent(alt.externalId)}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-raised)] px-2.5 text-[12px] font-medium text-[var(--text-primary)] transition-colors duration-150 ease-craft hover:border-[var(--accent-primary)]"
+              >
+                <span className="max-w-[160px] truncate">{alt.title}</span>
+                <span className="text-[var(--text-muted)]">
+                  · {alt.sourceName} ({alt.language.toUpperCase()})
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
 
         {sortedChapters.length > 0 ? (
           <div className="flex flex-col divide-y divide-[var(--border-hairline)] overflow-hidden rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">

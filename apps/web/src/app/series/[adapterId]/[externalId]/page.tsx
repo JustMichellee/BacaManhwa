@@ -83,5 +83,25 @@ export default async function LiveSeriesDetailPage({
     );
   }
 
-  return <SeriesDetailClient data={data} />;
+  // If the current source has incomplete/sparse chapters (e.g. starts above Ch. 2 or < 10 chapters),
+  // automatically look up alternative sources using the title or English alt title.
+  let relatedSources: LiveSeriesCard[] = [];
+  const minCh =
+    data.chapters.length > 0
+      ? Math.min(...data.chapters.map((c) => c.chapterNumber))
+      : Infinity;
+  if (data.chapters.length < 10 || minCh > 2) {
+    const englishAlt = data.detail.altTitles.find((t) => /^[A-Za-z0-9\s,'":!?-]+$/.test(t));
+    const searchQuery = englishAlt || data.detail.title;
+    try {
+      const searchRes = await fetchLiveSearch(searchQuery, "all");
+      relatedSources = searchRes.items
+        .filter((item) => item.adapterId !== data.adapterId)
+        .slice(0, 4);
+    } catch {
+      // Ignore related source lookup errors
+    }
+  }
+
+  return <SeriesDetailClient data={data} relatedSources={relatedSources} />;
 }

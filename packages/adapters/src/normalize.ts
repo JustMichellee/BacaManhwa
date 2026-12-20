@@ -86,3 +86,24 @@ export function isAdultContent(input: {
   return false;
 }
 
+/**
+ * Strips raw Markdown metadata blocks (e.g. MangaDex "--- **Original Webtoon:** ..."),
+ * raw URLs, and Markdown formatting from scraped synopses so descriptions read cleanly.
+ */
+export function cleanSynopsis(raw: string): string {
+  if (!raw) return "";
+  let text = raw;
+  // Cut off MangaDex-style horizontal-rule footer sections
+  text = text.replace(/\s*-{3,}\s*[\s\S]*$/m, "");
+  text = text.replace(/\s*\*\*(?:Original Webtoon|Official Translations?|Links?|Note|Source)s?:?\*\*[\s\S]*$/i, "");
+  // Convert Markdown links [label](url) -> label
+  text = text.replace(/\[([^\]]+)\]\((?:https?:\/\/[^)]+)\)/g, "$1");
+  // Remove stray raw URLs
+  text = text.replace(/https?:\/\/\S+/g, "");
+  // Strip Markdown bold/italic/heading markers
+  text = text.replace(/[*_~`#>]+/g, "");
+  // Collapse excess blank lines and whitespace
+  text = text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+  return text;
+}
+

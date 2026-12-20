@@ -1,4 +1,4 @@
-import { isAdultContent } from "../normalize";
+import { cleanSynopsis, isAdultContent } from "../normalize";
 import type {
   AdapterHealthResult,
   ScrapedChapter,
@@ -165,7 +165,7 @@ export const atsumaruAdapter: SourceAdapter = {
       altTitles: mp.otherNames ?? [],
       sourceUrl: `https://atsu.moe/manga/${id}`,
       coverUrl: toAtsuPosterUrl(rawPoster),
-      synopsis: mp.synopsis ?? "",
+      synopsis: cleanSynopsis(mp.synopsis ?? ""),
       author: mp.authors?.map((a) => a.name).filter(Boolean).join(", ") || undefined,
       status,
       genres,

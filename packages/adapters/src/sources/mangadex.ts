@@ -1,4 +1,4 @@
-import { isAdultContent } from "../normalize";
+import { cleanSynopsis, isAdultContent } from "../normalize";
 import type {
   AdapterHealthResult,
   ScrapedChapter,
@@ -175,7 +175,7 @@ export const mangadexIdAdapter: SourceAdapter = {
       .filter((t): t is string => Boolean(t) && t !== title);
 
     const desc = m.attributes.description ?? {};
-    const synopsis = desc.id || desc.en || Object.values(desc)[0] || "";
+    const synopsis = cleanSynopsis(desc.id || desc.en || Object.values(desc)[0] || "");
     const genres = extractGenres(m);
     const rating = m.attributes.contentRating ?? "safe";
     const explicitAdult = rating === "erotica" || rating === "pornographic";
