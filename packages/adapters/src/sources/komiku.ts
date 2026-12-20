@@ -13,6 +13,14 @@ import type {
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
 
+const KOMIKU_HEADERS = {
+  "User-Agent": UA,
+  Referer: "https://komiku.org/",
+  Origin: "https://komiku.org",
+  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
+};
+
 function extractSlugFromHref(href: string): string {
   const cleaned = href.replace(/^https?:\/\/[^/]+/, "").replace(/^\/+|\/+$/g, "");
   return cleaned.replace(/^manga\//, "");
@@ -86,7 +94,7 @@ export const komikuAdapter: SourceAdapter = {
         ? `https://api.komiku.org/manga/page/${page}/?tipe=manhwa`
         : "https://api.komiku.org/manga/?tipe=manhwa";
     const resp = await fetch(url, {
-      headers: { "User-Agent": UA, Referer: "https://komiku.org/" },
+      headers: KOMIKU_HEADERS,
       signal: AbortSignal.timeout(12000),
     });
     if (!resp.ok) throw new Error(`Komiku latest failed: HTTP ${resp.status}`);
@@ -100,7 +108,7 @@ export const komikuAdapter: SourceAdapter = {
         ? `https://api.komiku.org/page/${page}/?post_type=manga&s=${encoded}`
         : `https://api.komiku.org/?post_type=manga&s=${encoded}`;
     const resp = await fetch(url, {
-      headers: { "User-Agent": UA, Referer: "https://komiku.org/" },
+      headers: KOMIKU_HEADERS,
       signal: AbortSignal.timeout(12000),
     });
     if (!resp.ok) throw new Error(`Komiku search failed: HTTP ${resp.status}`);
